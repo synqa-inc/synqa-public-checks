@@ -1,0 +1,53 @@
+name: Synqa safety
+description: >
+  Blocks a pull request that adds a secret-bearing file, a dependency with a known high or
+  critical vulnerability, or a high-severity problem to a workflow or action it changes, and
+  blocks when a scanner can't run. The rules are in safety.py next to this file. It also
+  reports the pull request's risk level (risk.py) and reminds every pull request of the Synqa
+  standards, with a warning after many pushes in a day (reminder.py). Neither ever blocks.
+
+runs:
+  using: composite
+  steps:
+    - name: Remind of the Synqa standards and count pushes (never blocks)
+      # First, so its line is at the top of the job summary. It says that the repo follows the
+      # Synqa standards and, from the 6th push to the pull request in 24 hours, warns that each
+      # push runs every check again. It always ends in success: reminder.py exits 0 whatever it
+      # finds, also when GitHub refuses the read, and if Python itself fails the line after ||
+      # says so instead.
+      shell: bash
+      env:
+        SAFETY_HOME: ${{ github.action_path }}
+        # The job's own token, read-only in safety.yml. reminder.py uses it only to read the list
+        # of workflow runs on this pull request's branch, and never prints it.
+        REMINDER_TOKEN: ${{ github.token }}
+      run: |
+        python3 "$SAFETY_HOME/reminder.py" || printf '%s\n' "This repo follows the Synqa standards: https://github.com/synqa-inc/synqa-internal-standards#readme. The push reminder couldn't run. It is a reminder only: it never blocks a merge."
+    - name: Report the risk level (never blocks)
+      # Before the scanners, so it reports even when one below can't be installed. It reads file names
+      # from Git, nothing else, and always ends in success: risk.py exits 0 whatever it finds,
+      # and if Python itself fails the line after || says so instead.
+      shell: bash
+      env:
+        SAFETY_HOME: ${{ github.action_path }}
+      run: |
+        python3 "$SAFETY_HOME/risk.py" || printf '%s\n' "Synqa risk level: unknown" "::notice title=Synqa risk level::Risk level: unknown. The report couldn't run. This is a report only: it never blocks a merge."
+    - name: Install OSV-Scanner and zizmor
+      # Outside the checkout, so files in the pull request can't replace them.
+      # Pinned releases, checked against their published SHA-256 sums.
+      shell: bash
+      working-directory: ${{ runner.temp }}
+      run: |
+        curl -sSfL -o osv-scanner https://github.com/google/osv-scanner/releases/download/v2.7.1/osv-scanner_linux_amd64
+        echo "fb7dab19a8bd9bbe5c3189f09d4b7ee1820c9553a23bac202648a56efd2f6ee8  osv-scanner" | sha256sum -c -
+        chmod +x osv-scanner
+        curl -sSfL -o zizmor.tar.gz https://github.com/zizmorcore/zizmor/releases/download/v1.30.1/zizmor-x86_64-unknown-linux-gnu.tar.gz
+        echo "e65324f4430c2717591937edcec90ccbefaf14c174f8ec9415e03ca875b46e1a  zizmor.tar.gz" | sha256sum -c -
+        tar -xzf zizmor.tar.gz zizmor
+    - name: Check what the pull request adds
+      shell: bash
+      env:
+        OSV_BIN: ${{ runner.temp }}/osv-scanner
+        ZIZMOR_BIN: ${{ runner.temp }}/zizmor
+        SAFETY_HOME: ${{ github.action_path }}
+      run: python3 "$SAFETY_HOME/safety.py"

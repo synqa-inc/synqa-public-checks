@@ -1,0 +1,57 @@
+# Synqa safety for every repo in the organization. The org ruleset "Synqa
+# safety" runs this file from main on every pull request. It blocks only on a
+# risk the pull request adds: a secret-bearing file, a dependency with a known
+# high or critical vulnerability, or a high-severity problem added to a
+# workflow or action file. A scanner that can't run blocks too, so breaking it
+# is no way past it. Problems already on main are for the Security tab and the
+# Repo Doctor. The same job reminds every pull request that the repo follows the
+# Synqa standards and warns, without blocking, after many pushes in a day. The
+# rules: .github/actions/safety/. Changing this file changes every repo's checks.
+name: Synqa safety
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+  merge_group:
+
+# Read-only, both of them. contents is for the checkout. actions is for the push
+# reminder's read of the list of workflow runs on the pull request's branch
+# (reminder.py); without it GitHub refused that read in this repo (HTTP 403,
+# seen in the trial run 45437156484 on 2026-11-24) and the reminder said that
+# the pushes couldn't be counted. The token can't write anything.
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: synqa-safety-${{ github.workflow_ref }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  safety:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      # Pinned to an exact commit: this file runs in every repo. Full history,
+      # so the files and dependencies before the pull request can be compared.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      # "$/": the action comes from the same repo and commit as this file.
+      - name: Check what the pull request adds
+        uses: $/.github/actions/safety
+      # Runs only when a step above failed. Fixed text: nothing from the pull request is used here.
+      - name: What to do now
+        if: failure()
+        run: |
+          echo "::error title=Blocked by a Synqa standards check::Synqa safety stopped this pull request. The failed step in this job's log says what is wrong and how to fix it. Give that message to your AI. To check the whole repo, ask your AI: Is this repo compliant with Synqa standards? Guide: https://github.com/synqa-inc/synqa-internal-standards/blob/main/docs/GET_STARTED.md#if-something-blocks-you"
+          {
+            echo "### Blocked by a Synqa standards check"
+            echo ""
+            echo "Synqa safety is one of the checks Synqa runs on pull requests in this repo. The failed step in this job's log says what is wrong and how to fix it. Give that message to your AI."
+            echo ""
+            echo "- If something blocks you: https://github.com/synqa-inc/synqa-internal-standards/blob/main/docs/GET_STARTED.md#if-something-blocks-you"
+            echo "- To check the whole repo, ask your AI: \"Is this repo compliant with Synqa standards?\""
+            echo "- If your AI doesn't know what that means, this repo hasn't adopted the standards yet. Clone https://github.com/synqa-inc/synqa-internal-standards next to it and say: \"Follow ../synqa-internal-standards/.agents/skills/synqa-repo-doctor/SKILL.md to check this repo's health.\""
+          } >> "$GITHUB_STEP_SUMMARY"

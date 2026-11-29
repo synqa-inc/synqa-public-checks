@@ -1,0 +1,29 @@
+# Personal state and secrets; shared instructions and skills remain tracked.
+**/.env
+**/.env.*
+!**/.env.example
+**/.synqa-local/
+**/.synqa-private/
+**/.synqa-internal/
+**/.agent-state/
+**/.codex/auth.json
+**/.codex/sessions/
+**/.codex/logs/
+**/.claude/credentials.json
+**/.claude/.credentials.json
+**/.claude/projects/
+**/.claude/debug/
+**/.claude/.state/
+**/.claude/settings.local.json
+**/CLAUDE.local.md
+**/*.log
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+
+# Build output
+node_modules/
+dist/
+.next/
+coverage/
