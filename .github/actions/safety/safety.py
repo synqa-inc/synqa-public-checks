@@ -382,7 +382,7 @@ def emit(blocks, warnings, notes, local):
             lines += [f"| OK | {clean(c)} | {clean(d)} |" for c, d in notes]
             lines += ["", "What to do: secret files, take them out and load values from environment variables "
                       "(a key that reached GitHub must be rotated: \"If a secret leaks\" in Get started of "
-                      "synqa-internal-standards). Vulnerable dependencies: upgrade to the fixed version. "
+                      "the Synqa standards). Vulnerable dependencies: upgrade to the fixed version. "
                       "Workflows: follow zizmor's advice, for example pin actions to a full commit ID. "
                       "A scanner that couldn't run: fix the file it names, or re-run the job; if it fails "
                       "again, ask an owner.", ""]

@@ -29,10 +29,10 @@ HEAD = "a" * 40
 NOW = datetime.datetime(2026, 11, 24, 16, 0, 0, tzinfo=datetime.timezone.utc)
 SINCE = NOW - datetime.timedelta(hours=24)
 # The line every pull request gets, as the job summary and the log show it.
-ALWAYS = ("This repo follows the [Synqa standards](https://github.com/synqa-inc/synqa-internal-standards#readme). "
+ALWAYS = ("This repo follows the Synqa standards. "
           "Run the checks on your machine before you push, and push once per finished round of work, not once "
           "per fix: Actions minutes are shared by the whole organization.")
-ALWAYS_LOG = ("This repo follows the Synqa standards (https://github.com/synqa-inc/synqa-internal-standards#readme). "
+ALWAYS_LOG = ("This repo follows the Synqa standards. "
               "Run the checks on your machine before you push, and push once per finished round of work, not once "
               "per fix: Actions minutes are shared by the whole organization.")
 ADVICE = ("Each push runs every check again. Run the checks on your machine and push finished rounds. "
@@ -117,7 +117,7 @@ class WordsTests(unittest.TestCase):
         self.assertEqual(reminder.standards_line(), ALWAYS_LOG)
         for line in (ALWAYS, ALWAYS_LOG):
             self.assertNotIn("\n", line)
-            self.assertIn("https://github.com/synqa-inc/synqa-internal-standards#readme", line)
+            self.assertNotIn("http", line)
 
     def test_the_warning_says_how_many_pushes_and_about_how_many_minutes(self):
         self.assertEqual(

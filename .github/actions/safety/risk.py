@@ -32,7 +32,7 @@ import subprocess
 import sys
 
 # ---------------------------------------------------------------------------
-# The high-risk areas, from ADR-007 in synqa-internal-standards.
+# The high-risk areas from the Synqa standards.
 #
 # THIS LIST ONLY REPORTS. Nothing in it can block a merge or fail a check, so a wrong guess costs
 # a second look and no more. To change it, add or remove a pattern on the right line. Upper or
@@ -177,7 +177,7 @@ def summary_markdown(level, areas, total, why):
                 examples = f"{examples}, and {more} more" if shown else f"{more} not listed here"
             lines.append(f"| {area} | {len(paths)} | {examples} |")
         lines += ["", "High means a file name matches a high-risk area, so the change deserves a close look. "
-                  "The areas and their patterns are `RISK_AREAS` in `.github/actions/safety/risk.py` of synqa-inc/.github."]
+                  "The areas and their patterns are `RISK_AREAS` in `.github/actions/safety/risk.py` of synqa-inc/synqa-public-checks."]
     return "\n".join(lines) + "\n\n"
 
 

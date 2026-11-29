@@ -49,7 +49,6 @@ API_TIMEOUT = 10          # seconds for one read
 DEADLINE = 45             # seconds for all the reads together
 API_MAX_BYTES = 8_000_000
 TIME_FORMAT = "%Y-%m-%dT%H:%M:%SZ"
-STANDARDS = "https://github.com/synqa-inc/synqa-internal-standards#readme"
 ASKS = ("Run the checks on your machine before you push, and push once per finished round of work, not once "
         "per fix: Actions minutes are shared by the whole organization.")
 NOT_A_BLOCK = "An urgent fix is fine: this is a reminder, not a block."
@@ -64,9 +63,8 @@ class TooLong(Exception):
 # ---------------------------------------------------------------------------
 
 def standards_line(markdown=False):
-    """The line every pull request gets. In the job summary the standards are a link."""
-    name = f"[Synqa standards]({STANDARDS})" if markdown else f"Synqa standards ({STANDARDS})"
-    return f"This repo follows the {name}. {ASKS}"
+    """The line every pull request gets. It names no internal repo or link: this file is public."""
+    return f"This repo follows the Synqa standards. {ASKS}"
 
 
 def warning_text(pushes, minutes, complete=True):

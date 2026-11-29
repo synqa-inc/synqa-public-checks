@@ -45,13 +45,12 @@ jobs:
       - name: What to do now
         if: failure()
         run: |
-          echo "::error title=Blocked by a Synqa standards check::Synqa safety stopped this pull request. The failed step in this job's log says what is wrong and how to fix it. Give that message to your AI. To check the whole repo, ask your AI: Is this repo compliant with Synqa standards? Guide: https://github.com/synqa-inc/synqa-internal-standards/blob/main/docs/GET_STARTED.md#if-something-blocks-you"
+          echo "::error title=Blocked by a Synqa standards check::Synqa safety stopped this pull request. The failed step in this job's log says what is wrong and how to fix it. Give that message to your AI. To check the whole repo, ask your AI: Is this repo compliant with Synqa standards? Synqa members: see \"If something blocks you\" in Get started of the Synqa standards."
           {
             echo "### Blocked by a Synqa standards check"
             echo ""
             echo "Synqa safety is one of the checks Synqa runs on pull requests in this repo. The failed step in this job's log says what is wrong and how to fix it. Give that message to your AI."
             echo ""
-            echo "- If something blocks you: https://github.com/synqa-inc/synqa-internal-standards/blob/main/docs/GET_STARTED.md#if-something-blocks-you"
+            echo "- Synqa members: see \"If something blocks you\" in Get started of the Synqa standards."
             echo "- To check the whole repo, ask your AI: \"Is this repo compliant with Synqa standards?\""
-            echo "- If your AI doesn't know what that means, this repo hasn't adopted the standards yet. Clone https://github.com/synqa-inc/synqa-internal-standards next to it and say: \"Follow ../synqa-internal-standards/.agents/skills/synqa-repo-doctor/SKILL.md to check this repo's health.\""
           } >> "$GITHUB_STEP_SUMMARY"
