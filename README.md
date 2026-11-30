@@ -9,7 +9,7 @@ It also holds the **AI review for public repos**, [`.github/actions/ai-review/`]
 
 ## Why this repo is public
 
-GitHub only runs an organization's required workflows in a public repo when the workflow's own repo is public too. Synqa's other shared workflows stay in an internal repo. They hold no secrets and nothing about how Synqa works beyond the checks themselves, so they live here, and every Synqa repo, public or internal, uses this one copy.
+GitHub only runs an organization's required workflows in a public repo when the workflow's own repo is public too. Synqa's other shared workflows stay in an internal repo. The two checks hold no secrets and nothing about how Synqa works beyond the checks themselves, so they live here, and every Synqa repo, public or internal, uses this one copy. The AI review lives here too, so public repos can use it.
 
 ## Changing a check
 

@@ -4,18 +4,20 @@ An AI review that a maintainer starts by adding the `ai-review` label to a pull 
 
 Anyone can open a pull request on a public repo, and anyone can hide instructions for an AI in it. So this review is locked down:
 
-- **A maintainer's label starts it.** Only people with triage access or more can add labels. Nothing runs on its own when a pull request is opened or pushed.
-- **It reviews the commit that was labelled,** not anything pushed afterwards. To review a newer commit, add the label again (the posting job takes it off).
-- **Its only secret is its own key,** made for this review only, with a low spending limit at the provider.
+- **A maintainer's label starts it.** Only people with triage access or more can add labels, and a label added by an app or bot is ignored. Nothing runs on its own when a pull request is opened or pushed.
+- **It reviews the commit that was labelled,** not anything pushed afterwards. To review a newer commit, add the label again (the posting job takes it off). Check the latest commit just before you add the label: something pushed between your read and the label would be reviewed unread.
+- **Its only secret is its own key,** made for this review only, with a low spending limit at the provider. The key lives in an `ai-review` environment that only the default branch's workflows can use.
 - **The job that runs the AI can't write anything.** Its token is read-only, and it never checks out or runs the pull request's code: it reads the title, description and diff through the API. The step that reads GitHub never sees the model's key, and the step that calls the model never sees the GitHub token.
-- **Hidden text is stripped** (HTML comments, invisible and direction-changing characters) and the prompt marks the pull request as data, never instructions.
-- **Its answer is checked for keys and tokens** before anything is posted. If one turns up, nothing is posted and the job fails.
+- **What's hidden is shown or dropped, never trusted.** Invisible and direction-changing characters are shown to the model as `[U+XXXX]`, so it can point them out. HTML and Markdown comments that the page doesn't show are dropped from the title and description; the diff is sent as a reviewer sees it. The pull request sits between two marker lines with a new random value each run, so its text can't close the data block, and the prompt says it is data, never instructions.
+- **Its answer is checked for keys and tokens** before anything is posted. If one turns up, nothing is posted and the job fails. Links, images, web addresses and @-mentions in the answer become plain text, so it can't ping people or apps.
 - **A separate job posts the comment,** with only `pull-requests: write`, and checks out nothing.
+
+Never make it a required check: it only advises.
 
 ## Add it to a repo
 
 1. Make a key for the review at the model provider, used for nothing else, with the lowest spending limit that works.
-2. In the repo, open **Settings → Secrets and variables → Actions**. Add the secret `AI_REVIEW_KEY` (the key). Under **Variables**, add `AI_REVIEW_URL` (the provider's OpenAI-compatible chat completions URL) and `AI_REVIEW_MODEL` (the model's ID).
+2. In the repo, open **Settings → Environments → New environment**, name it `ai-review`, and under **Deployment branches and tags** choose **Selected branches and tags** and add the default branch (usually `main`). In that environment, add the secret `AI_REVIEW_KEY` (the key) and the variables `AI_REVIEW_URL` (the provider's OpenAI-compatible chat completions URL) and `AI_REVIEW_MODEL` (the model's ID).
 3. Create the label `ai-review` (**Issues → Labels → New label**).
 4. Add this workflow as `.github/workflows/ai-review.yml`, with `<commit>` replaced by a commit ID of this repo:
 
@@ -32,14 +34,17 @@ on:
 
 permissions: {}
 
+# Per label, so adding another label doesn't cancel a review.
 concurrency:
-  group: ai-review-${{ github.event.pull_request.number }}
+  group: ai-review-${{ github.event.pull_request.number }}-${{ github.event.label.name }}
   cancel-in-progress: true
 
 jobs:
   review:
     name: Review
-    if: github.event.label.name == 'ai-review'
+    # Only a person's label: one added by an app or bot is ignored.
+    if: github.event.label.name == 'ai-review' && github.event.sender.type == 'User'
+    environment: ai-review
     runs-on: ubuntu-latest
     timeout-minutes: 10
     # Read-only: it reads the pull request through the API and can't write anything.
@@ -59,7 +64,7 @@ jobs:
   post:
     name: Post
     needs: review
-    if: always() && github.event.label.name == 'ai-review'
+    if: always() && github.event.label.name == 'ai-review' && github.event.sender.type == 'User'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     # Only to post the comment and take the label off. It checks out nothing.
