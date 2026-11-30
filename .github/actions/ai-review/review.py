@@ -98,6 +98,11 @@ def new_nonce():
     return secrets.token_hex(16)
 
 
+def diff_is_cut(diff):
+    """True when the diff, as the model gets it, is longer than what is sent."""
+    return len(mark_invisible(diff)) > MAX_DIFF
+
+
 def build_prompt(title, body, diff, nonce):
     """The user message: the pull request, between two lines its author can't guess.
 
@@ -165,7 +170,7 @@ def fetch(out_path):
     diff = github(f"repos/{repo}/compare/{base}...{head}", token, "application/vnd.github.diff")
     nonce = new_nonce()
     with open(out_path, "w", encoding="utf-8") as out:
-        json.dump({"nonce": nonce, "diff_cut": len(diff) > MAX_DIFF,
+        json.dump({"nonce": nonce, "diff_cut": diff_is_cut(diff),
                    "prompt": build_prompt(pr.get("title"), pr.get("body"), diff, nonce)}, out)
     print(f"Fetched pull request {pr['number']} at {head[:7]}.")
 
