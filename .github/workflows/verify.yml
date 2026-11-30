@@ -30,7 +30,7 @@ jobs:
           echo "e65324f4430c2717591937edcec90ccbefaf14c174f8ec9415e03ca875b46e1a  zizmor.tar.gz" | sha256sum -c -
           tar -xzf zizmor.tar.gz zizmor
       # The one check command: zizmor on the workflow and action files, then
-      # the Synqa safety tests, which also run this zizmor.
+      # the Synqa safety and AI review tests.
       - name: Run the checks
         env:
           ZIZMOR_BIN: ${{ runner.temp }}/zizmor

@@ -1,0 +1,46 @@
+name: AI review for public repos
+description: >
+  Reviews a pull request with an AI model when a maintainer adds the ai-review label, and hands
+  back the comment for a separate job to post. It reads the pull request with the job's
+  read-only token, strips hidden text, marks the text as data, and checks the answer for keys
+  before anything is posted. It only advises: it never approves, blocks or changes code.
+  How to use it: README.md in this folder.
+
+inputs:
+  api-url:
+    description: The model provider's OpenAI-compatible chat completions URL (https only).
+    required: true
+  model:
+    description: The model's ID at that provider.
+    required: true
+  api-key:
+    description: The review's own key, made for this job only, with a low spending limit.
+    required: true
+
+outputs:
+  comment:
+    description: >
+      The comment, base64-encoded so no text in it can break out of the output. A separate job
+      decodes and posts it.
+    value: ${{ steps.ask.outputs.comment }}
+
+runs:
+  using: composite
+  steps:
+    - name: Read the pull request (no model key here)
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        REVIEW_HOME: ${{ github.action_path }}
+      run: python3 "$REVIEW_HOME/review.py" fetch "$RUNNER_TEMP/ai-review-prompt.txt"
+    - name: Ask the model and check its answer (no GitHub token here)
+      id: ask
+      shell: bash
+      env:
+        AI_REVIEW_URL: ${{ inputs.api-url }}
+        AI_REVIEW_MODEL: ${{ inputs.model }}
+        AI_REVIEW_KEY: ${{ inputs.api-key }}
+        REVIEW_HOME: ${{ github.action_path }}
+      run: |
+        python3 "$REVIEW_HOME/review.py" ask "$RUNNER_TEMP/ai-review-prompt.txt" "$RUNNER_TEMP/ai-review-comment.md"
+        echo "comment=$(base64 -w0 "$RUNNER_TEMP/ai-review-comment.md")" >> "$GITHUB_OUTPUT"
