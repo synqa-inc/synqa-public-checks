@@ -7,6 +7,8 @@ cd "$(dirname "$0")/.."
 
 zizmor_bin="${ZIZMOR_BIN:-$(command -v zizmor || true)}"
 if [ -n "$zizmor_bin" ]; then
+  # The tests that run the real zizmor read ZIZMOR_BIN too.
+  export ZIZMOR_BIN="$zizmor_bin"
   echo "Checking workflows with zizmor"
   "$zizmor_bin" --offline .github/workflows .github/actions/safety/action.yml
 else
