@@ -1,0 +1,1 @@
+The AI review now names itself (`synqa-ai-review/1.0`) and sends a per-run session header, which some model providers require before they answer. When the model refuses, the log shows the HTTP status code, never the response text.
