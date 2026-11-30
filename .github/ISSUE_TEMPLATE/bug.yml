@@ -1,0 +1,20 @@
+name: Something's wrong with a check
+description: A check blocks a pull request it shouldn't, or misses something it should catch.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: "Found a way around a check, or another security problem? Don't open an issue: use Report a vulnerability on the Security tab (see SECURITY.md)."
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: how
+    attributes:
+      label: How can someone see it again?
+      description: A link to the pull request or run, or the smallest file that shows it.
+    validations:
+      required: true
