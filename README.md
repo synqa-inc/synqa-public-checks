@@ -11,6 +11,6 @@ GitHub only runs an organization's required workflows in a public repo when the 
 
 ## Changing a check
 
-A change here reaches every Synqa repo at once. Change it through a pull request, and run the tests first: `python3 -m unittest discover -s .github/actions/safety -q`. The Verify workflow runs the same tests and checks the workflow files on every pull request.
+A change here reaches every Synqa repo at once. Change it through a pull request, and run the checks first: `sh scripts/check.sh`. The Verify workflow runs the same tests and checks the workflow files on every pull request.
 
 Security problems: see [SECURITY.md](SECURITY.md). Licence: [MIT](LICENSE).
