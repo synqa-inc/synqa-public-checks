@@ -28,13 +28,10 @@ BRANCH = "feature/csv-export"
 HEAD = "a" * 40
 NOW = datetime.datetime(2026, 11, 24, 16, 0, 0, tzinfo=datetime.timezone.utc)
 SINCE = NOW - datetime.timedelta(hours=24)
-# The line every pull request gets, as the job summary and the log show it.
+# The line every pull request gets, the same in the job summary and the log.
 ALWAYS = ("This repo follows the Synqa standards. "
           "Run the checks on your machine before you push, and push once per finished round of work, not once "
           "per fix: Actions minutes are shared by the whole organization.")
-ALWAYS_LOG = ("This repo follows the Synqa standards. "
-              "Run the checks on your machine before you push, and push once per finished round of work, not once "
-              "per fix: Actions minutes are shared by the whole organization.")
 ADVICE = ("Each push runs every check again. Run the checks on your machine and push finished rounds. "
           "An urgent fix is fine: this is a reminder, not a block.")
 ANNOTATION = "::warning title=Synqa standards: many pushes::"
@@ -113,9 +110,8 @@ def fake_github(answers, calls):
 
 class WordsTests(unittest.TestCase):
     def test_the_line_every_pull_request_gets(self):
-        self.assertEqual(reminder.standards_line(markdown=True), ALWAYS)
-        self.assertEqual(reminder.standards_line(), ALWAYS_LOG)
-        for line in (ALWAYS, ALWAYS_LOG):
+        self.assertEqual(reminder.standards_line(), ALWAYS)
+        for line in (ALWAYS,):
             self.assertNotIn("\n", line)
             self.assertNotIn("http", line)
 

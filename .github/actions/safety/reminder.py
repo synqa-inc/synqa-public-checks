@@ -62,7 +62,7 @@ class TooLong(Exception):
 # The words and the counting, as plain functions (tested in test_reminder.py)
 # ---------------------------------------------------------------------------
 
-def standards_line(markdown=False):
+def standards_line():
     """The line every pull request gets. It names no internal repo or link: this file is public."""
     return f"This repo follows the Synqa standards. {ASKS}"
 
@@ -243,7 +243,7 @@ def main():
     env = os.environ
     # First and whatever happens next: the line every pull request gets.
     print(standards_line())
-    to_summary(env, standards_line(markdown=True))
+    to_summary(env, standards_line())
     if env.get("GITHUB_EVENT_NAME") == "merge_group":
         return 0  # the pull request got its count when it was pushed
     try:
