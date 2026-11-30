@@ -21,6 +21,7 @@ import urllib.request
 
 MAX_DIFF = 60000  # characters of diff sent to the model; the rest is cut and the review says so
 MAX_COMMENT = 60000  # GitHub allows 65536 characters in a comment
+USER_AGENT = "synqa-ai-review/1.0"
 
 # Characters a person can't see but a model reads: zero-width, direction-changing, filler,
 # variation-selector and tag characters. They are shown as [U+XXXX], never silently removed,
@@ -192,7 +193,14 @@ def ask(prompt_path, out_path):
     request = urllib.request.Request(
         url,
         data=json.dumps(payload).encode(),
-        headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
+        headers={
+            "Authorization": f"Bearer {key}",
+            "Content-Type": "application/json",
+            # Some providers turn away a generic HTTP-library name or a request with no session
+            # (OpenCode Go asks for both); the session is this run's own marker, nothing secret.
+            "User-Agent": USER_AGENT,
+            "x-opencode-session": f"synqa-ai-review-{prompt['nonce']}",
+        },
     )
     try:
         with OPENER.open(request, timeout=300) as response:
@@ -201,7 +209,9 @@ def ask(prompt_path, out_path):
             raise ValueError("empty answer")
     except Exception as exc:
         # Never print the response or the error's text: either could echo the request.
-        sys.exit(f"The model didn't answer ({type(exc).__name__}), so there is no review this time.")
+        # The HTTP status is only a number, so it is safe to show and says what went wrong.
+        status = f" {exc.code}" if isinstance(getattr(exc, "code", None), int) else ""
+        sys.exit(f"The model didn't answer ({type(exc).__name__}{status}), so there is no review this time.")
     comment = format_comment(answer, read_event()["head"]["sha"], bool(prompt.get("diff_cut")))
     if looks_like_a_key(comment, key):
         sys.exit("The answer held something shaped like a key or token, so nothing is posted.")

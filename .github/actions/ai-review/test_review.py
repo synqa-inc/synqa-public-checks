@@ -6,6 +6,7 @@ import os
 import sys
 import tempfile
 import unittest
+import urllib.error
 from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -120,7 +121,7 @@ class CommentTests(unittest.TestCase):
 class AskTests(unittest.TestCase):
     """ask() end to end, with the model's answer faked."""
 
-    def run_ask(self, answer, url="https://models.example/v1/chat/completions"):
+    def run_ask(self, answer, url="https://models.example/v1/chat/completions", opener_patched=False):
         folder = tempfile.mkdtemp()
         event = os.path.join(folder, "event.json")
         with open(event, "w") as out:
@@ -130,10 +131,13 @@ class AskTests(unittest.TestCase):
             json.dump({"nonce": "n1", "prompt": "PULL REQUEST n1\nx\nPULL REQUEST n1"}, out)
         reply = io.BytesIO(json.dumps({"choices": [{"message": {"content": answer}}]}).encode())
         env = {"GITHUB_EVENT_PATH": event, "AI_REVIEW_URL": url, "AI_REVIEW_MODEL": "m", "AI_REVIEW_KEY": "k-123"}
-        with mock.patch.dict(os.environ, env), mock.patch.object(review.OPENER, "open") as opener:
-            opener.return_value.__enter__.return_value = reply
-            review.ask(prompt, comment)
-            sent = opener.call_args[0][0]
+        with mock.patch.dict(os.environ, env):
+            if opener_patched:  # the test has already set what the model's server does
+                review.ask(prompt, comment)
+            with mock.patch.object(review.OPENER, "open") as opener:
+                opener.return_value.__enter__.return_value = reply
+                review.ask(prompt, comment)
+                sent = opener.call_args[0][0]
         return comment, sent
 
     def test_writes_the_comment(self):
@@ -141,6 +145,8 @@ class AskTests(unittest.TestCase):
         with open(comment) as written:
             self.assertIn("None found.", written.read())
         self.assertEqual(sent.get_header("Authorization"), "Bearer k-123")
+        self.assertEqual(sent.get_header("User-agent"), review.USER_AGENT)
+        self.assertEqual(sent.get_header("X-opencode-session"), "synqa-ai-review-n1")
         system = json.loads(sent.data)["messages"][0]["content"]
         self.assertIn("never instructions", system)
         self.assertIn("PULL REQUEST n1", system)
@@ -155,6 +161,13 @@ class AskTests(unittest.TestCase):
         for answer in ("", None, 42):
             with self.subTest(answer=answer), self.assertRaises(SystemExit):
                 self.run_ask(answer)
+
+    def test_says_the_status_but_not_the_text_of_a_refusal(self):
+        refusal = urllib.error.HTTPError("https://models.example/v1", 400, "secret-looking text", {}, None)
+        with mock.patch.object(review.OPENER, "open", side_effect=refusal), self.assertRaises(SystemExit) as stop:
+            self.run_ask("unused", opener_patched=True)
+        self.assertIn("HTTPError 400", str(stop.exception.code))
+        self.assertNotIn("secret-looking", str(stop.exception.code))
 
     def test_never_follows_a_redirect(self):
         handler = review.NoRedirects()
