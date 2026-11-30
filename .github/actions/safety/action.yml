@@ -22,7 +22,7 @@ runs:
         # of workflow runs on this pull request's branch, and never prints it.
         REMINDER_TOKEN: ${{ github.token }}
       run: |
-        python3 "$SAFETY_HOME/reminder.py" || printf '%s\n' "This repo follows the Synqa standards: https://github.com/synqa-inc/synqa-internal-standards#readme. The push reminder couldn't run. It is a reminder only: it never blocks a merge."
+        python3 "$SAFETY_HOME/reminder.py" || printf '%s\n' "This repo follows the Synqa standards. The push reminder couldn't run. It is a reminder only: it never blocks a merge."
     - name: Report the risk level (never blocks)
       # Before the scanners, so it reports even when one below can't be installed. It reads file names
       # from Git, nothing else, and always ends in success: risk.py exits 0 whatever it finds,

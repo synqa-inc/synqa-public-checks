@@ -91,7 +91,7 @@ class PatternTests(unittest.TestCase):
             self.assertTrue(entry.get("words") or entry.get("names") or entry.get("paths"), entry["area"])
             for word in entry.get("words", ()):
                 self.assertRegex(word, r"^[a-z0-9]+$", "a word is one run of letters or digits, with no dash")
-        # The ten areas of ADR-007.
+        # The ten areas in the Synqa standards.
         self.assertEqual(len(names), 10)
 
     def test_assess(self):

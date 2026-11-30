@@ -28,13 +28,10 @@ BRANCH = "feature/csv-export"
 HEAD = "a" * 40
 NOW = datetime.datetime(2026, 11, 24, 16, 0, 0, tzinfo=datetime.timezone.utc)
 SINCE = NOW - datetime.timedelta(hours=24)
-# The line every pull request gets, as the job summary and the log show it.
-ALWAYS = ("This repo follows the [Synqa standards](https://github.com/synqa-inc/synqa-internal-standards#readme). "
+# The line every pull request gets, the same in the job summary and the log.
+ALWAYS = ("This repo follows the Synqa standards. "
           "Run the checks on your machine before you push, and push once per finished round of work, not once "
           "per fix: Actions minutes are shared by the whole organization.")
-ALWAYS_LOG = ("This repo follows the Synqa standards (https://github.com/synqa-inc/synqa-internal-standards#readme). "
-              "Run the checks on your machine before you push, and push once per finished round of work, not once "
-              "per fix: Actions minutes are shared by the whole organization.")
 ADVICE = ("Each push runs every check again. Run the checks on your machine and push finished rounds. "
           "An urgent fix is fine: this is a reminder, not a block.")
 ANNOTATION = "::warning title=Synqa standards: many pushes::"
@@ -113,11 +110,10 @@ def fake_github(answers, calls):
 
 class WordsTests(unittest.TestCase):
     def test_the_line_every_pull_request_gets(self):
-        self.assertEqual(reminder.standards_line(markdown=True), ALWAYS)
-        self.assertEqual(reminder.standards_line(), ALWAYS_LOG)
-        for line in (ALWAYS, ALWAYS_LOG):
+        self.assertEqual(reminder.standards_line(), ALWAYS)
+        for line in (ALWAYS,):
             self.assertNotIn("\n", line)
-            self.assertIn("https://github.com/synqa-inc/synqa-internal-standards#readme", line)
+            self.assertNotIn("http", line)
 
     def test_the_warning_says_how_many_pushes_and_about_how_many_minutes(self):
         self.assertEqual(
@@ -327,7 +323,7 @@ class EndToEndTests(unittest.TestCase):
 
     def assert_only_reports(self, code, log, summary):
         self.assertEqual(code, 0, log)
-        self.assertEqual(log.split("\n")[0], ALWAYS_LOG)
+        self.assertEqual(log.split("\n")[0], ALWAYS)
         for text in (log, summary):
             for word in ("::error", "Traceback", TOKEN):
                 self.assertNotIn(word, text)
@@ -415,7 +411,7 @@ class EndToEndTests(unittest.TestCase):
             line = (f"The pushes to this pull request in the last 24 hours couldn't be counted ({why}). "
                     "Nothing is blocked by that.")
             self.assertEqual(summary, ALWAYS + "\n\n" + line + "\n\n", why)
-            self.assertEqual(log, ALWAYS_LOG + "\n" + line + "\n", why)
+            self.assertEqual(log, ALWAYS + "\n" + line + "\n", why)
             self.assertEqual(len(calls), 1, why)
         code, log, summary, calls = self.go([], env={"REMINDER_TOKEN": ""})
         self.assert_only_reports(code, log, summary)
@@ -485,7 +481,7 @@ class EndToEndTests(unittest.TestCase):
                 result = subprocess.run([sys.executable, SCRIPT], env={"PATH": os.environ.get("PATH", ""), **env},
                                         capture_output=True, text=True, timeout=60)
                 self.assertEqual((result.returncode, result.stderr), (0, ""), name)
-                self.assertEqual(result.stdout.split("\n")[0], ALWAYS_LOG, name)
+                self.assertEqual(result.stdout.split("\n")[0], ALWAYS, name)
                 self.assertNotIn(TOKEN, result.stdout, name)
             with open(summary_path, encoding="utf-8") as f:
                 self.assertEqual(f.read(), ALWAYS + "\n\nThe pushes to this pull request in the last 24 hours couldn't "
