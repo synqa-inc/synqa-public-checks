@@ -1,5 +1,9 @@
 # Working on synqa-public-checks
 
+Synqa standards version: v0.6.0
+
+Stage: not set (the lead chooses one; until then, be as careful as released)
+
 Instructions for anyone, person or AI agent, changing this repo. Every AI tool reads this file; other tools' files (such as `CLAUDE.md`) only point here.
 
 This repo holds two shared pull request checks, the secret scan and Synqa safety, which every Synqa repo runs. Start with [README.md](README.md). A change here reaches every Synqa repo at once, so keep changes small and careful.

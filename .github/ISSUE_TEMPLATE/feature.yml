@@ -1,0 +1,10 @@
+name: An idea for a check
+description: Something these checks should catch, or do differently.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What should change, and why?
+    validations:
+      required: true
