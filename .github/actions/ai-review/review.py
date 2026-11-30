@@ -117,12 +117,15 @@ def build_prompt(title, body, diff, nonce):
     )
 
 
-def format_comment(answer, sha):
-    """The comment as posted: marked as AI advice, never an approval."""
-    answer = plain(answer.strip()[: MAX_COMMENT - 600])
+def format_comment(answer, sha, diff_cut=False):
+    """The comment as posted: marked as AI advice, never an approval, and saying so when the
+    model only saw part of the diff, whatever the model itself wrote."""
+    answer = plain(answer.strip()[: MAX_COMMENT - 800])
+    partial = (f"**Only the first {MAX_DIFF:,} characters of the diff were reviewed.** "
+               "Read the rest yourself.\n\n") if diff_cut else ""
     return (
         "### AI review (advice only)\n\n"
-        f"{answer}\n\n"
+        f"{partial}{answer}\n\n"
         "---\n"
         f"_AI-generated, for commit {sha[:7]}, started by a maintainer's `ai-review` label. "
         "It is not an approval and not a check; the maintainers decide. "
@@ -162,7 +165,8 @@ def fetch(out_path):
     diff = github(f"repos/{repo}/compare/{base}...{head}", token, "application/vnd.github.diff")
     nonce = new_nonce()
     with open(out_path, "w", encoding="utf-8") as out:
-        json.dump({"nonce": nonce, "prompt": build_prompt(pr.get("title"), pr.get("body"), diff, nonce)}, out)
+        json.dump({"nonce": nonce, "diff_cut": len(diff) > MAX_DIFF,
+                   "prompt": build_prompt(pr.get("title"), pr.get("body"), diff, nonce)}, out)
     print(f"Fetched pull request {pr['number']} at {head[:7]}.")
 
 
@@ -193,7 +197,7 @@ def ask(prompt_path, out_path):
     except Exception as exc:
         # Never print the response or the error's text: either could echo the request.
         sys.exit(f"The model didn't answer ({type(exc).__name__}), so there is no review this time.")
-    comment = format_comment(answer, read_event()["head"]["sha"])
+    comment = format_comment(answer, read_event()["head"]["sha"], bool(prompt.get("diff_cut")))
     if looks_like_a_key(comment, key):
         sys.exit("The answer held something shaped like a key or token, so nothing is posted.")
     with open(out_path, "w", encoding="utf-8") as out:

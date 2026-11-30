@@ -87,6 +87,10 @@ class CommentTests(unittest.TestCase):
         self.assertIn("not an approval", comment)
         self.assertIn("abcdef1", comment)
 
+    def test_says_when_only_part_of_the_diff_was_reviewed(self):
+        self.assertIn("Only the first", review.format_comment("None found.", "abcdef1", diff_cut=True))
+        self.assertNotIn("Only the first", review.format_comment("None found.", "abcdef1"))
+
     def test_keeps_it_short(self):
         self.assertLessEqual(len(review.format_comment("y" * 70000, "abcdef1")), review.MAX_COMMENT)
 
