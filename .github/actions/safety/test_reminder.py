@@ -323,7 +323,7 @@ class EndToEndTests(unittest.TestCase):
 
     def assert_only_reports(self, code, log, summary):
         self.assertEqual(code, 0, log)
-        self.assertEqual(log.split("\n")[0], ALWAYS_LOG)
+        self.assertEqual(log.split("\n")[0], ALWAYS)
         for text in (log, summary):
             for word in ("::error", "Traceback", TOKEN):
                 self.assertNotIn(word, text)
@@ -411,7 +411,7 @@ class EndToEndTests(unittest.TestCase):
             line = (f"The pushes to this pull request in the last 24 hours couldn't be counted ({why}). "
                     "Nothing is blocked by that.")
             self.assertEqual(summary, ALWAYS + "\n\n" + line + "\n\n", why)
-            self.assertEqual(log, ALWAYS_LOG + "\n" + line + "\n", why)
+            self.assertEqual(log, ALWAYS + "\n" + line + "\n", why)
             self.assertEqual(len(calls), 1, why)
         code, log, summary, calls = self.go([], env={"REMINDER_TOKEN": ""})
         self.assert_only_reports(code, log, summary)
@@ -481,7 +481,7 @@ class EndToEndTests(unittest.TestCase):
                 result = subprocess.run([sys.executable, SCRIPT], env={"PATH": os.environ.get("PATH", ""), **env},
                                         capture_output=True, text=True, timeout=60)
                 self.assertEqual((result.returncode, result.stderr), (0, ""), name)
-                self.assertEqual(result.stdout.split("\n")[0], ALWAYS_LOG, name)
+                self.assertEqual(result.stdout.split("\n")[0], ALWAYS, name)
                 self.assertNotIn(TOKEN, result.stdout, name)
             with open(summary_path, encoding="utf-8") as f:
                 self.assertEqual(f.read(), ALWAYS + "\n\nThe pushes to this pull request in the last 24 hours couldn't "
